@@ -27,11 +27,12 @@ jobs:
         run: npm test
 
       - name: Build NSIS installer
-        run: npm run dist:win
+        # CI 环境下 electron-builder 默认尝试发布 Release，这里只构建不发布
+        run: npm run dist:win -- --publish never
 
       - name: Upload exe
         uses: actions/upload-artifact@v4
         with:
           name: windows-installer
-          path: release/*.exe
+          path: release/*-setup.exe
           if-no-files-found: error
