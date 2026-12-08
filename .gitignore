@@ -1,0 +1,7 @@
+node_modules/
+dist/
+release/
+updates/
+.dev-keys/
+*.log
+.DS_Store

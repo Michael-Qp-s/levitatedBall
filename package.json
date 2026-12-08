@@ -1,0 +1,85 @@
+{
+  "name": "levitated-ball",
+  "version": "0.1.0",
+  "description": "桌面悬浮球 + 内嵌网页 + WebSocket 持续监控（Electron）",
+  "author": "Levitated Ball",
+  "main": "dist/main/main.js",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/build.mjs && electron .",
+    "start": "npm run build && electron .",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.ts",
+    "testserver": "node scripts/ws-echo-server.mjs",
+    "updates:keys": "node scripts/gen-update-keys.mjs",
+    "updates:manifest": "node scripts/sign-manifest.mjs",
+    "updates:serve": "node scripts/serve-updates.mjs",
+    "dist": "npm run build && electron-builder",
+    "dist:mac": "npm run build && electron-builder --mac",
+    "dist:win": "npm run build && electron-builder --win nsis --x64",
+    "dist:win:dir": "npm run build && electron-builder --win dir --x64"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.4",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.0.12",
+    "esbuild": "^0.27.4",
+    "typescript": "^5.9.3",
+    "ws": "^8.19.0"
+  },
+  "build": {
+    "appId": "com.levitatedball.app",
+    "productName": "Levitated Ball",
+    "asar": true,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "resources/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/update-public-key.pem",
+        "to": "update-public-key.pem"
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.png",
+      "artifactName": "Levitated-Ball-${version}-mac-${arch}.${ext}",
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "identity": null
+    },
+    "win": {
+      "icon": "build/icon.png",
+      "executableName": "LevitatedBall",
+      "artifactName": "Levitated-Ball-${version}-win-${arch}-setup.${ext}",
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "deleteAppDataOnUninstall": false,
+      "shortcutName": "Levitated Ball"
+    },
+    "linux": {
+      "icon": "build/icon.png",
+      "artifactName": "Levitated-Ball-${version}-linux-${arch}.${ext}",
+      "target": [
+        "AppImage"
+      ],
+      "category": "Utility"
+    }
+  }
+}

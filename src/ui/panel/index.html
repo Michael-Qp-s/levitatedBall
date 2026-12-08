@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Levitated Ball</title>
+    <link rel="stylesheet" href="./panel.css" />
+  </head>
+  <body>
+    <header class="toolbar">
+      <div class="nav-group">
+        <button id="btn-back" class="icon-button" type="button" title="后退" aria-label="后退" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+        </button>
+        <button id="btn-forward" class="icon-button" type="button" title="前进" aria-label="前进" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
+        </button>
+        <button id="btn-reload" class="icon-button" type="button" title="刷新" aria-label="刷新">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 10-2.34 6.34M20 5v6h-6" /></svg>
+        </button>
+      </div>
+
+      <form id="address-form" class="address-bar" autocomplete="off">
+        <span id="address-dot" class="address-dot" aria-hidden="true"></span>
+        <input id="address" name="address" type="text" spellcheck="false" placeholder="https://example.com" />
+        <button class="address-go" type="submit" title="打开网址">打开</button>
+      </form>
+
+      <button id="ws-pill" class="ws-pill" type="button" title="打开 WebSocket 监控">
+        <span class="ws-dot" aria-hidden="true"></span>
+        <span id="ws-label">WS</span>
+      </button>
+
+      <div class="toolbar-actions">
+        <button id="btn-monitor" class="ghost-button" type="button">监控</button>
+        <button id="btn-settings" class="ghost-button" type="button">设置</button>
+        <button id="btn-collapse" class="icon-button" type="button" title="收起到悬浮球" aria-label="收起">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="overlay" class="overlay hidden"></main>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script src="./panel.js"></script>
+  </body>
+</html>

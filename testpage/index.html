@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Levitated Ball · WebSocket 测试页</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+        --ok: #3ddc97;
+        --accent: #5b8cff;
+        --bg: #0f141d;
+        --card: #171e2a;
+        --line: rgba(255, 255, 255, 0.09);
+        --muted: #8e9ab3;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: radial-gradient(900px 420px at 15% -10%, rgba(91, 140, 255, 0.16), transparent 60%), var(--bg);
+        color: #e8edf7;
+        padding: 32px;
+      }
+      h1 { margin: 0 0 6px; font-size: 22px; }
+      p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; margin-top: 22px; }
+      .card { padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+      .stat { display: flex; justify-content: space-between; padding: 7px 0; font-size: 13px; border-bottom: 1px dashed var(--line); }
+      .stat:last-child { border-bottom: 0; }
+      .stat strong { font-variant-numeric: tabular-nums; }
+      .status { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
+      .dot { width: 9px; height: 9px; border-radius: 50%; background: #59637a; }
+      .dot.open { background: var(--ok); box-shadow: 0 0 10px rgba(61, 220, 151, 0.75); }
+      input[type="text"] {
+        width: 100%; height: 38px; padding: 0 12px; margin-top: 10px;
+        border: 1px solid var(--line); border-radius: 10px; background: rgba(0, 0, 0, 0.25);
+        color: #e8edf7; outline: none; font-size: 13px;
+      }
+      input[type="text"]:focus { border-color: rgba(91, 140, 255, 0.6); }
+      .buttons { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+      button {
+        height: 34px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.05); color: #e8edf7; font-size: 12.5px; cursor: pointer;
+      }
+      button.primary { background: linear-gradient(180deg, #6d99ff, #4c7df0); border-color: transparent; color: #fff; }
+      button:hover { filter: brightness(1.08); }
+      .log { height: 320px; overflow: auto; margin-top: 12px; padding: 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.25); }
+      .log div { padding: 4px 0; font-size: 11.5px; color: #b9c5dc; border-bottom: 1px solid rgba(255, 255, 255, 0.04); word-break: break-word; }
+      .log .sent { color: #a9c0ff; }
+      .log .recv { color: #8ef0c6; }
+      .log .sys { color: #ffd58a; }
+      .hint { margin-top: 10px; font-size: 12px; color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <h1>WebSocket 测试页</h1>
+    <p>用于验证“收起网页面板后连接与页面状态仍然存活”。桌面应用会把此页面收起为悬浮球，JS 定时器与 WebSocket 不应中断。</p>
+
+    <div class="grid">
+      <section class="card">
+        <div class="stat"><span>连接状态</span><span class="status"><span id="dot" class="dot"></span><span id="conn-state">未连接</span></span></div>
+        <div class="stat"><span>已发送</span><strong id="sent-count">0</strong></div>
+        <div class="stat"><span>已接收</span><strong id="recv-count">0</strong></div>
+        <div class="stat"><span>页面运行时长</span><strong id="uptime">0s</strong></div>
+        <div class="stat"><span>会话序号</span><strong id="seq">0</strong></div>
+        <div class="stat"><span>最后消息</span><strong id="last-message">—</strong></div>
+        <div class="hint">在下面输入内容，收起面板后再展开，确认输入内容仍在。</div>
+        <input id="note" type="text" value="请输入一段会话状态" />
+        <div class="buttons">
+          <button class="primary" id="btn-connect">重新连接</button>
+          <button id="btn-send">立即发送</button>
+          <button id="btn-binary">发送二进制帧</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <strong style="font-size: 13px">消息记录</strong>
+        <div id="log" class="log"></div>
+      </section>
+    </div>
+
+    <script>
+      const protocol = location.protocol === 'https:' ? 'wss' : 'ws';
+      const wsUrl = `${protocol}://${location.host}/ws`;
+      const state = { seq: 0, sent: 0, recv: 0, startedAt: Date.now(), socket: null };
+
+      const $ = (id) => document.getElementById(id);
+      const dot = $('dot');
+      const connState = $('conn-state');
+      const logElement = $('log');
+
+      function log(kind, text) {
+        const line = document.createElement('div');
+        line.className = kind;
+        line.textContent = `[${new Date().toLocaleTimeString('zh-CN', { hour12: false })}] ${text}`;
+        logElement.prepend(line);
+        while (logElement.children.length > 200) logElement.removeChild(logElement.lastChild);
+      }
+
+      function setConnected(connected) {
+        dot.classList.toggle('open', connected);
+        connState.textContent = connected ? '已连接' : '未连接';
+      }
+
+      function connect() {
+        if (state.socket) {
+          try { state.socket.close(); } catch {}
+        }
+        log('sys', `连接 ${wsUrl}`);
+        const socket = new WebSocket(wsUrl);
+        state.socket = socket;
+
+        socket.addEventListener('open', () => {
+          setConnected(true);
+          log('sys', '连接已打开');
+          send('hello');
+        });
+        socket.addEventListener('close', (event) => {
+          setConnected(false);
+          log('sys', `连接关闭 code=${event.code} clean=${event.wasClean}`);
+          setTimeout(() => {
+            if (state.socket === socket) connect();
+          }, 2000);
+        });
+        socket.addEventListener('error', () => {
+          log('sys', '连接发生错误');
+        });
+        socket.addEventListener('message', (event) => {
+          state.recv += 1;
+          $('recv-count').textContent = state.recv;
+          const text = typeof event.data === 'string' ? event.data : '[binary]';
+          $('last-message').textContent = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+          log('recv', `收到 ${text.slice(0, 240)}`);
+        });
+      }
+
+      function send(kind) {
+        const socket = state.socket;
+        if (!socket || socket.readyState !== WebSocket.OPEN) return;
+        state.seq += 1;
+        const payload = {
+          type: kind,
+          seq: state.seq,
+          note: $('note').value,
+          timestamp: Date.now(),
+        };
+        socket.send(JSON.stringify(payload));
+        state.sent += 1;
+        $('sent-count').textContent = state.sent;
+        $('seq').textContent = state.seq;
+        log('sent', `发送 ${JSON.stringify(payload).slice(0, 240)}`);
+      }
+
+      $('btn-connect').addEventListener('click', connect);
+      $('btn-send').addEventListener('click', () => send('manual'));
+      $('btn-binary').addEventListener('click', () => {
+        const socket = state.socket;
+        if (!socket || socket.readyState !== WebSocket.OPEN) return;
+        const bytes = new Uint8Array([1, 2, 3, 4, 5, Date.now() % 256]);
+        socket.send(bytes);
+        state.sent += 1;
+        $('sent-count').textContent = state.sent;
+        log('sent', `发送二进制帧 ${bytes.length} 字节`);
+      });
+
+      setInterval(() => {
+        $('uptime').textContent = `${Math.floor((Date.now() - state.startedAt) / 1000)}s`;
+        send('ping');
+      }, 2000);
+
+      connect();
+    </script>
+  </body>
+</html>
