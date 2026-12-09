@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "targetUrl": "",
+  "targetUrl": "https://sc-lite.kxkrh.com/standalone/5086",
   "window": {
     "ballSize": 56,
     "panelWidth": 900,
@@ -12,7 +12,7 @@
     "launchAtLogin": false,
     "startMinimized": true,
     "restorePageSession": true,
-    "openExternalLinksInBrowser": true
+    "openExternalLinksInBrowser": false
   },
   "monitoring": {
     "enabled": true,
