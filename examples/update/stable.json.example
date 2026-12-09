@@ -1,0 +1,22 @@
+{
+  "version": "0.2.0",
+  "channel": "stable",
+  "releaseNotes": "修复已知问题，优化稳定性",
+  "publishedAt": "2026-12-09T00:00:00.000Z",
+  "platforms": {
+    "win32-x64": {
+      "url": "https://cdn.example.com/levitated-ball/Levitated-Ball-0.2.0-win-x64-setup.exe",
+      "size": 123456789,
+      "sha256": "由 scripts/sign-manifest.mjs 自动生成",
+      "signature": "由 scripts/sign-manifest.mjs 自动生成",
+      "format": "exe"
+    },
+    "darwin-arm64": {
+      "url": "Levitated-Ball-0.2.0-mac-arm64.dmg",
+      "size": 120000000,
+      "sha256": "由 scripts/sign-manifest.mjs 自动生成",
+      "signature": "由 scripts/sign-manifest.mjs 自动生成",
+      "format": "dmg"
+    }
+  }
+}
