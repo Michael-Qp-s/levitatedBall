@@ -16,8 +16,6 @@ const forwardButton = document.getElementById('btn-forward') as HTMLButtonElemen
 const reloadButton = document.getElementById('btn-reload') as HTMLButtonElement;
 const wsPill = document.getElementById('ws-pill') as HTMLButtonElement;
 const wsLabel = document.getElementById('ws-label') as HTMLSpanElement;
-const monitorButton = document.getElementById('btn-monitor') as HTMLButtonElement;
-const settingsButton = document.getElementById('btn-settings') as HTMLButtonElement;
 const collapseButton = document.getElementById('btn-collapse') as HTMLButtonElement;
 const toastElement = document.getElementById('toast') as HTMLElement;
 
@@ -106,10 +104,6 @@ function applyState(next: AppState): void {
     addressInput.value = next.web.url || next.config.targetUrl;
   }
   addressForm.classList.toggle('has-error', Boolean(next.web.error));
-  settingsButton.classList.toggle(
-    'has-update',
-    next.update.phase === 'available' || next.update.phase === 'ready',
-  );
 }
 
 function updateToolbar(): void {
@@ -832,14 +826,6 @@ forwardButton.addEventListener('click', () => void window.ballApi.webForward());
 reloadButton.addEventListener('click', () => void window.ballApi.webReload());
 collapseButton.addEventListener('click', () => void window.ballApi.togglePanel());
 
-monitorButton.addEventListener('click', () => {
-  const next = state?.overlay === 'monitor' ? 'none' : 'monitor';
-  void window.ballApi.setOverlay(next);
-});
-settingsButton.addEventListener('click', () => {
-  const next = state?.overlay === 'settings' ? 'none' : 'settings';
-  void window.ballApi.setOverlay(next);
-});
 wsPill.addEventListener('click', () => void window.ballApi.setOverlay('monitor'));
 
 document.addEventListener('keydown', (event) => {

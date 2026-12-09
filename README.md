@@ -7,6 +7,7 @@
 ## 功能
 
 - 悬浮球：圆形、透明、置顶，支持拖拽、位置持久化、多显示器越界纠正。
+- Windows 托盘：运行时常驻右下角，左键展开/收起面板，右键打开悬浮球同款菜单。
 - 网页面板：可调整大小，包含前进/后退/刷新/地址栏/复制 URL；关闭按钮语义为“收起”，不销毁 WebView。
 - 设置：目标网址、悬浮球/面板尺寸、透明度、置顶、开机启动、启动行为、外部链接策略、监控与更新配置。
 - 首次配置引导：没有有效目标网址时显示配置页；仅允许 HTTPS，开发环境可显式允许 localhost HTTP。
@@ -54,6 +55,20 @@ npm run testserver      # 本地测试页 + WebSocket echo 服务端：http://lo
 - `updates/`：已下载并通过校验的更新包
 
 开发调试可用 `--user-data-dir=/tmp/lb-test` 隔离数据。
+
+## 打包默认配置
+
+编辑 [resources/default-config.json](resources/default-config.json)（字段与 `config.json` 一致），打包后会作为**新安装的初始配置**：
+
+- 用户数据目录不存在 `config.json` 时，直接使用该文件并写入；
+- 已存在用户配置时，以用户配置为准，该文件只补充缺失字段；
+- 打包后也可修改应用资源目录下的 `default-config.json`（macOS 为 `.app/Contents/Resources/`，Windows 为安装目录的 `resources\`），但正式分发的签名包不建议改动。
+
+例如想预置目标网址，把文件中的 `targetUrl` 改成：
+
+```json
+"targetUrl": "https://example.com/"
+```
 
 ## 在线更新（CDN stable.json）
 

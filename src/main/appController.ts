@@ -4,9 +4,11 @@ import {
   globalShortcut,
   ipcMain,
   Menu,
+  nativeImage,
   screen,
   session,
   shell,
+  Tray,
 } from 'electron';
 import type { IpcMainInvokeEvent, MenuItemConstructorOptions } from 'electron';
 import { promises as fs } from 'node:fs';
@@ -46,6 +48,7 @@ export interface AppControllerOptions {
   preloadPath: string;
   ballHtmlPath: string;
   panelHtmlPath: string;
+  trayIconPath: string;
 }
 
 const OVERLAYS: OverlayName[] = ['none', 'settings', 'monitor', 'setup'];
@@ -61,9 +64,11 @@ export class AppController {
   private readonly preloadPath: string;
   private readonly ballHtmlPath: string;
   private readonly panelHtmlPath: string;
+  private readonly trayIconPath: string;
 
   private config: AppConfig;
   private ball: BallWindow | null = null;
+  private tray: Tray | null = null;
   private panel: PanelWindow | null = null;
   private panelOpen = false;
   private overlay: OverlayName = 'none';
@@ -110,6 +115,7 @@ export class AppController {
     this.preloadPath = options.preloadPath;
     this.ballHtmlPath = options.ballHtmlPath;
     this.panelHtmlPath = options.panelHtmlPath;
+    this.trayIconPath = options.trayIconPath;
     this.config = options.configStore.current;
   }
 
@@ -157,6 +163,7 @@ export class AppController {
 
     this.registerIpcHandlers();
     this.createBallWindow();
+    this.createTray();
     this.applyLoginItem();
     this.registerGlobalShortcut();
     this.watchDisplays();
@@ -676,11 +683,10 @@ export class AppController {
 
   // ---------------------------------------------------------------- 菜单与快捷键
 
-  private showBallMenu(): void {
-    const panelOpen = this.panelOpen;
-    const template: MenuItemConstructorOptions[] = [
+  private buildMenuTemplate(): MenuItemConstructorOptions[] {
+    return [
       {
-        label: panelOpen ? '收起网页面板' : '展开网页面板',
+        label: this.panelOpen ? '收起网页面板' : '展开网页面板',
         click: () => this.togglePanel(),
       },
       { label: 'WebSocket 监控', click: () => this.showPanel('monitor') },
@@ -700,8 +706,34 @@ export class AppController {
       { type: 'separator' },
       { label: '退出', click: () => app.quit() },
     ];
-    const menu = Menu.buildFromTemplate(template);
+  }
+
+  private showBallMenu(): void {
+    const menu = Menu.buildFromTemplate(this.buildMenuTemplate());
     menu.popup({ window: this.ball?.window });
+  }
+
+  /** Windows 托盘：右下角常驻图标，左键展开/收起面板，右键打开菜单。 */
+  private createTray(): void {
+    if (process.platform !== 'win32') return;
+    try {
+      const image = nativeImage.createFromPath(this.trayIconPath);
+      if (image.isEmpty()) {
+        this.logger.warn(`托盘图标加载失败，已跳过托盘: ${this.trayIconPath}`);
+        return;
+      }
+      this.tray = new Tray(image);
+      this.tray.setToolTip('Levitated Ball');
+      this.tray.on('click', () => {
+        this.reveal();
+        this.togglePanel();
+      });
+      this.tray.on('right-click', () => {
+        this.tray?.popUpContextMenu(Menu.buildFromTemplate(this.buildMenuTemplate()));
+      });
+    } catch (error) {
+      this.logger.warn(`创建托盘图标失败: ${errorText(error)}`);
+    }
   }
 
   private registerGlobalShortcut(): void {
@@ -1049,6 +1081,8 @@ export class AppController {
       // 忽略
     }
     this.monitor?.dispose();
+    this.tray?.destroy();
+    this.tray = null;
     globalShortcut.unregisterAll();
     this.shutdownDone = true;
     app.quit();

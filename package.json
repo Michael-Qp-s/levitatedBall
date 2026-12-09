@@ -44,6 +44,14 @@
       {
         "from": "resources/update-public-key.pem",
         "to": "update-public-key.pem"
+      },
+      {
+        "from": "resources/default-config.json",
+        "to": "default-config.json"
+      },
+      {
+        "from": "resources/tray.png",
+        "to": "tray.png"
       }
     ],
     "mac": {

@@ -2,11 +2,13 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { AppConfig } from '../../shared/types.ts';
 import { DEFAULT_CONFIG } from './defaults.ts';
-import { normalizeConfig } from './schema.ts';
+import { mergeConfig, normalizeConfig } from './schema.ts';
 
 export interface ConfigStoreOptions {
   /** 配置文件绝对路径 */
   filePath: string;
+  /** 打包时内置的默认配置（优先于代码默认值） */
+  defaults?: AppConfig;
   onWarning?: (message: string) => void;
 }
 
@@ -17,11 +19,14 @@ export interface ConfigStoreOptions {
  */
 export class ConfigStore {
   private readonly filePath: string;
+  private readonly defaults: AppConfig;
   private readonly onWarning: (message: string) => void;
-  private config: AppConfig = structuredClone(DEFAULT_CONFIG);
+  private config: AppConfig;
 
   constructor(options: ConfigStoreOptions) {
     this.filePath = options.filePath;
+    this.defaults = structuredClone(options.defaults ?? DEFAULT_CONFIG);
+    this.config = structuredClone(this.defaults);
     this.onWarning = options.onWarning ?? (() => {});
   }
 
@@ -41,7 +46,7 @@ export class ConfigStore {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
         this.onWarning(`读取配置失败：${(error as Error).message}`);
       }
-      this.config = structuredClone(DEFAULT_CONFIG);
+      this.config = structuredClone(this.defaults);
       await this.save(this.config);
       return this.config;
     }
@@ -52,12 +57,12 @@ export class ConfigStore {
     } catch (error) {
       await this.backupCorruptFile('json');
       this.onWarning(`配置文件不是合法 JSON，已备份并恢复默认值：${(error as Error).message}`);
-      this.config = structuredClone(DEFAULT_CONFIG);
+      this.config = structuredClone(this.defaults);
       await this.save(this.config);
       return this.config;
     }
 
-    const { config, warnings } = normalizeConfig(parsed);
+    const { config, warnings } = normalizeConfig(mergeConfig(this.defaults, parsed));
     for (const warning of warnings) this.onWarning(warning);
     this.config = config;
 
