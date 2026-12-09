@@ -44,6 +44,11 @@ async function resolveAppRoot(): Promise<string> {
 }
 
 async function bootstrap(): Promise<void> {
+  if (process.platform === 'win32') {
+    // 与 build.appId 保持一致，保证任务栏分组与通知身份正确
+    app.setAppUserModelId('com.levitatedball.app');
+  }
+
   const userData = app.getPath('userData');
   const logger = new Logger({ dir: path.join(userData, 'logs') });
   const configStore = new ConfigStore({
